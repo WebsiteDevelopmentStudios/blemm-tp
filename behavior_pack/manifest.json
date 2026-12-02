@@ -1,0 +1,28 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Bliss smp Tp",
+    "description": "Bliss smp Tp - compass menu with spawn, up to 5 homes, operator warps and random teleport.",
+    "uuid": "65d733c8-951c-4121-8974-1d0314dc7e0d",
+    "version": [1, 10, 1],
+    "min_engine_version": [1, 26, 65]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "13e61ab6-0932-4b8b-8f87-f9d3a0545a3d",
+      "version": [1, 10, 1]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "aef1fa4c-dba5-40f2-9bc7-dedae52f655a",
+      "version": [1, 10, 1],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.8.0" },
+    { "module_name": "@minecraft/server-ui", "version": "2.0.0" }
+  ]
+}
