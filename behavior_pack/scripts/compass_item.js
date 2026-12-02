@@ -1,72 +1,54 @@
-/**
- * Vanilla Minecraft compass used as the teleport menu item.
- * No custom item identifier or resource-pack texture is used, so it renders
- * with the built-in compass artwork on every Bedrock platform (including PS).
- */
-export const COMPASS_ID = "minecraft:compass";
+/** Vanilla compass with a private lore marker; no custom item or texture. */
+import { ItemStack } from "@minecraft/server";
 
-export function compassItemId() {
-  return COMPASS_ID;
-}
+export const COMPASS_ID = "minecraft:compass";
+const MARKER = "§0BLISS_TP_COMPASS";
+
+export function compassItemId() { return COMPASS_ID; }
 
 export function isCompassItem(item) {
   if (item?.typeId !== COMPASS_ID) return false;
-
-  // The teleport compass is still the vanilla compass, but it is distinguished
-  // by Bedrock's keep-on-death item component. Ordinary compasses must never
-  // open the teleport menu.
-  try {
-    if (item.keepOnDeath === true) return true;
-  } catch {
-    // Fall through to the component API for versions exposing it there.
-  }
-
-  try {
-    return item.getComponent("minecraft:keep_on_death") !== undefined;
-  } catch {
-    return false;
-  }
+  try { return item.getLore().includes(MARKER); } catch { return false; }
 }
 
-function containerOf(player) {
-  try {
-    return player.getComponent("minecraft:inventory")?.container;
-  } catch {
-    return undefined;
-  }
+function inventoryOf(player) {
+  try { return player.getComponent("minecraft:inventory")?.container; }
+  catch { return undefined; }
 }
 
 export function hasCompass(player) {
-  const container = containerOf(player);
-  if (!container) return false;
-  for (let slot = 0; slot < container.size; slot += 1) {
-    try {
-      if (isCompassItem(container.getItem(slot))) return true;
-    } catch {
-      // Continue scanning inventory slots.
-    }
+  const inventory = inventoryOf(player);
+  if (!inventory) return false;
+  for (let slot = 0; slot < inventory.size; slot++) {
+    try { if (isCompassItem(inventory.getItem(slot))) return true; } catch {}
   }
   return false;
 }
 
-/** Give the vanilla compass with enchantment glint and keep-on-death. */
 export function ensureCompass(player) {
   if (hasCompass(player)) return false;
+  const inventory = inventoryOf(player);
+  if (!inventory) return false;
 
   try {
-    // Item components are attached by /give; keep_on_death prevents the item
-    // from dropping when the player dies, and glint gives the normal purple shine.
     const name = String(player.name ?? "");
-    if (!/^[A-Za-z0-9_]{1,16}$/.test(name)) throw new Error("Unsupported player name for /give");
-    player.dimension.runCommand(
+    if (!/^[A-Za-z0-9_]{1,16}$/.test(name)) throw new Error("Unsupported player name");
+    const result = player.dimension.runCommand(
       `give "${name}" minecraft:compass 1 0 {"minecraft:keep_on_death":{},"minecraft:glint":{}}`,
     );
-    return true;
+    if (result?.successCount > 0) return true;
   } catch (error) {
-    console.warn(`[BlissTP] Could not give the protected enchanted compass by command: ${error}`);
+    console.warn(`[BlissTP] keep-on-death give command failed; using inventory fallback: ${error}`);
   }
 
-  // Do not hand out an ordinary compass as a fallback: it would not carry the
-  // keep-on-death marker and must never be treated as the teleport compass.
+  try {
+    const special = new ItemStack("minecraft:compass", 1);
+    special.setLore([MARKER, "§7Bliss teleport compass"]);
+    const leftover = inventory.addItem(special);
+    if (!leftover) return true;
+    console.warn("[BlissTP] Inventory is full; could not add teleport compass.");
+  } catch (error) {
+    console.warn(`[BlissTP] Could not create teleport compass: ${error}`);
+  }
   return false;
 }
